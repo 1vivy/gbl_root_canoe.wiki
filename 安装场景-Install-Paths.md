@@ -3,8 +3,10 @@
 适用于 **骁龙 8 Gen 5 / 8 Elite Gen 5** 设备的假回锁 + Superfastboot BDS。
 
 📦 [Releases 下载](https://github.com/1vivy/gbl_root_canoe/releases)
-- `magisk_module.zip` → 模块路径（场景 3）
-- `toolkit_linux.zip` / `toolkit_windows.zip` → 电脑端路径（场景 1、2、4、5）
+- `magisk_module.zip` → 模块路径（场景 4）
+- `toolkit_linux.zip` / `toolkit_windows.zip` → 电脑端路径（场景 1、2、3、5、6）
+
+**各路径的 ABL 配对来源：** 全新独立安装 → 你提供的镜像 · chainload 迁移 → 你提供的镜像 · 刷机包 → 固件包目录 · KSU 模块 → 设备端（OTA 后写入非活动槽位） · 第三方 ROM → 设备端非活动槽位（`--slot inactive`）
 
 🧩 带漏洞 ABL 获取：[roms.danielspringer.at](https://roms.danielspringer.at/) → 你的机型 → 选择 16.0.5.7xx 或更低版本 → 下载镜像并取其中的 `abl`（这些版本通常带漏洞）。
 
@@ -25,11 +27,43 @@
 
 ---
 
-## 1. 从 gbl-chainload 迁移
+## 1. 全新安装（独立路径，镜像由你提供）
+
+不用固件包，不用模块。所有镜像都由你提供，绝不会用到意外的镜像。
+
+需要准备（全部来自 [roms.danielspringer.at](https://roms.danielspringer.at/) → 你的机型）：
+- **当前固件**的原厂 `abl.img` + `vbmeta.img`（从它的 OTA 包中提取 — 必须来自**同一个**版本）
+- 带 GBL 漏洞的 `abl.img` — 从 16.0.5.7xx 或更低版本中提取
+
+步骤（电脑 + 任意带 ADB 的第三方 Recovery，如 [OrangeFox](https://orangefox.download/)）：
+
+1. 解压 `toolkit_linux.zip` / `toolkit_windows.zip`。
+2. 进入第三方 Recovery，开启 ADB。
+3. 运行：
+   ```bash
+   ./canoe_prep_device.sh --abl stock_abl.img --vbmeta stock_vbmeta.img
+   ```
+   （Windows 用 `canoe_prep_device.bat` — 两个参数必须**同时**给出。）
+4. 运行：
+   ```bash
+   ./canoe_stage.sh
+   ```
+   先快照全部内容，备份 efisp，写入 BDS，逐字节校验，任何失败都会回滚。可选 `--mode 0|1|2`。
+5. 仅当 prep 报告源 ABL 不带 GBL 漏洞时（较新固件）：
+   ```bash
+   fastboot flash abl <带漏洞>.img
+   ```
+6. 重启。开机出现白色警告文字时按**音量上**进入 BDS 菜单。未指定 `--mode` 时默认为模式 1（假锁定）。
+
+> ⚠️ 原厂配对必须来自**同一个**版本 — 拿带漏洞的旧版 `abl.img` 配当前的 `vbmeta.img`，正是配对参数保护机制所拒绝的不匹配。
+
+---
+
+## 2. 从 gbl-chainload 迁移
 
 你的槽位已经在运行**带漏洞（降级过的）ABL** — 这是 chainload 的前置条件，你的 OTA/刷机流程已经处理了 abl 分区。
 
-唯一的坑：设备上的 `abl` 分区**已与当前固件不匹配** — 任何东西都不能从它派生启动链。
+唯一的坑：设备上的 `abl` 分区**已与当前固件不匹配** — 任何东西都不能从它派生启动链。所以和上面的全新安装一样，由你提供镜像。
 
 步骤（电脑 + 任意带 ADB 的第三方 Recovery，如 [OrangeFox](https://orangefox.download/)）：
 
@@ -47,7 +81,7 @@
    ```
    它会先快照全部内容，备份旧 efisp（chainload 的加载器），写入 BDS，逐字节校验，任何失败都会回滚。
    如果你之前在 chainload 用模式 0 或 2，在这里指定：`./canoe_stage.sh --mode 0`（或 `2`）。否则记录默认为模式 1。
-6. 重启。开机出现白色警告文字时按**音量上**进入 BDS 菜单。
+6. 重启。开机出现白色警告文字时按**音量上**进入 BDS 菜单。永远不需要刷 ABL — 你的槽位已带漏洞。
 
 > ⚠️ 迁移时**不要**用 KSU 模块的首次安装（音量上）：它会从设备上已降级的 ABL 派生，产生不匹配的配对。
 
@@ -57,7 +91,7 @@
 
 ---
 
-## 2. 使用 RegionalHybrid / Super Flasher 全新安装
+## 3. 使用 RegionalHybrid / Super Flasher 全新安装
 
 固件包：[roms.danielspringer.at](https://roms.danielspringer.at/)（你的机型 → Super Flashers / Hybrid Flashers）。
 
@@ -88,7 +122,7 @@
 
 ---
 
-## 3. KSU 模块（webmodule）路径
+## 4. KSU 模块（webmodule）路径
 
 要求：已解锁 BL，并安装 [KernelSU](https://github.com/tiann/KernelSU)（Magisk/APatch 也可以）。
 
@@ -107,7 +141,7 @@
 
 ---
 
-## 4. 全新第三方 ROM（用 ROM 自带 Recovery — 不需要 OrangeFox）
+## 5. 全新第三方 ROM（用 ROM 自带 Recovery — 不需要 OrangeFox）
 
 典型 ROM 流程：fastboot 刷入 boot 镜像 → 重启到 ROM 的 Recovery → `adb sideload rom.zip`。sideload 写入的是**另一个（非活动）槽位** — 该槽位现在有 ROM 的最新 ABL，且 Recovery 里 ADB 已经在运行。直接在这里安装 canoe：
 
@@ -133,7 +167,7 @@
 
 ---
 
-## 5. 锁定 BL + 临时 root（目标：解锁）
+## 6. 锁定 BL + 临时 root（目标：解锁）
 
 1. 获取临时 root，并确保 `adb shell` 有 root 权限。
 2. 在解压的工具包目录运行：

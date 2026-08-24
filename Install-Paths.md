@@ -3,8 +3,10 @@
 Fake-locked bootloader + Superfastboot BDS for **Snapdragon 8 Gen 5 / 8 Elite Gen 5** devices.
 
 📦 [Releases](https://github.com/1vivy/gbl_root_canoe/releases)
-- `magisk_module.zip` → the module path (scenario 3)
-- `toolkit_linux.zip` / `toolkit_windows.zip` → the PC paths (scenarios 1, 2, 4 & 5)
+- `magisk_module.zip` → the module path (scenario 4)
+- `toolkit_linux.zip` / `toolkit_windows.zip` → the PC paths (scenarios 1, 2, 3, 5 & 6)
+
+**How each path sources its ABL pair:** fresh standalone → images you provide · chainload switch → images you provide · flasher packages → the package dir · KSU module → on-device (inactive slot after OTA) · custom ROM → on-device inactive slot (`--slot inactive`)
 
 🧩 Vulnerable ABLs: [roms.danielspringer.at](https://roms.danielspringer.at/) → your device → a 16.0.5.7xx-or-below version → download the image, take its `abl` (those builds are typically vulnerable).
 
@@ -25,11 +27,43 @@ Fake-locked bootloader + Superfastboot BDS for **Snapdragon 8 Gen 5 / 8 Elite Ge
 
 ---
 
-## 1. Switching over from gbl-chainload
+## 1. Fresh install (standalone, images you provide)
+
+No firmware package, no module. You supply every image, so nothing unexpected is ever used.
+
+You need (all from [roms.danielspringer.at](https://roms.danielspringer.at/) → your device):
+- STOCK `abl.img` + `vbmeta.img` of your CURRENT firmware (from its OTA package — both from the SAME build)
+- a GBL-vulnerable `abl.img` — from a 16.0.5.7xx-or-below version
+
+Steps (PC + any custom recovery with ADB, e.g. [OrangeFox](https://orangefox.download/)):
+
+1. Extract `toolkit_linux.zip` / `toolkit_windows.zip`.
+2. Boot the custom recovery, enable ADB.
+3. Run:
+   ```bash
+   ./canoe_prep_device.sh --abl stock_abl.img --vbmeta stock_vbmeta.img
+   ```
+   (Windows: `canoe_prep_device.bat` — BOTH flags together, never just one.)
+4. Run:
+   ```bash
+   ./canoe_stage.sh
+   ```
+   Snapshots everything, backs up efisp, writes the BDS, verifies byte-for-byte, rolls back on any failure. Optional: `--mode 0|1|2`.
+5. Only if prep reported the source ABL lacks the GBL vulnerability (newer firmware):
+   ```bash
+   fastboot flash abl <vulnerable>.img
+   ```
+6. Reboot. Press **Vol+** at the white warning text to enter the BDS menu. Without `--mode` the default is Mode 1 (fake locked).
+
+> ⚠️ The stock pair must come from the SAME build — a vulnerable older `abl.img` plus your current `vbmeta.img` is exactly the mismatch the paired-flags guard rejects.
+
+---
+
+## 2. Switching over from gbl-chainload
 
 Your slots already carry **GBL-vulnerable (downgraded) ABLs** — that was a chainload prerequisite, and your OTA/flash flow already accounts for the `abl` partition.
 
-The one trap: your on-device `abl` partition **no longer matches** your installed firmware — nothing may derive the boot chain from it.
+The one trap: your on-device `abl` partition **no longer matches** your installed firmware — nothing may derive the boot chain from it. So you provide the images, exactly like the fresh install above.
 
 Steps (PC + any custom recovery with ADB, e.g. [OrangeFox](https://orangefox.download/)):
 
@@ -47,7 +81,7 @@ Steps (PC + any custom recovery with ADB, e.g. [OrangeFox](https://orangefox.dow
    ```
    It snapshots everything, backs up the old efisp (chainload's loader), writes the BDS, verifies byte-for-byte, and rolls back on any failure.
    If you ran chainload in mode 0 or 2, say so here: `./canoe_stage.sh --mode 0` (or `2`). Otherwise the record defaults to Mode 1.
-6. Reboot. Press **Vol+** at the white warning text to enter the BDS menu.
+6. Reboot. Press **Vol+** at the white warning text to enter the BDS menu. No ABL flash is ever needed — your slots are already vulnerable.
 
 > ⚠️ Do NOT use the KSU module's first-time (Vol+) install to switch: it derives from the on-device downgraded ABL and produces a mismatched pair.
 
@@ -57,7 +91,7 @@ Steps (PC + any custom recovery with ADB, e.g. [OrangeFox](https://orangefox.dow
 
 ---
 
-## 2. New install with a RegionalHybrid / Super Flasher package
+## 3. New install with a RegionalHybrid / Super Flasher package
 
 Packages: [roms.danielspringer.at](https://roms.danielspringer.at/) (your device → Super Flashers / Hybrid Flashers).
 
@@ -88,7 +122,7 @@ You also need:
 
 ---
 
-## 3. KSU module (webmodule)
+## 4. KSU module (webmodule)
 
 Needs: unlocked bootloader and [KernelSU](https://github.com/tiann/KernelSU) (Magisk/APatch also work).
 
@@ -107,7 +141,7 @@ Needs: unlocked bootloader and [KernelSU](https://github.com/tiann/KernelSU) (Ma
 
 ---
 
-## 4. Fresh custom ROM (ROM's own recovery — no OrangeFox needed)
+## 5. Fresh custom ROM (ROM's own recovery — no OrangeFox needed)
 
 Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recovery → `adb sideload rom.zip`. The sideload writes the OTHER (inactive) slot — so that slot now carries the ROM's latest ABL, and ADB is already running in that recovery. Install canoe right there:
 
@@ -122,7 +156,7 @@ Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recover
    ```bash
    fastboot flash abl <vulnerable>.img
    ```
-   (vulnerable ABL source: see the header of this page). Otherwise skip this.
+   (vulnerable ABL source: see the header of this page). Otherwise skip this step.
 4. Reboot to system. **Vol+** at the white warning text = BDS menu; default Mode 1.
 
 > ⚠️ **This workflow is NOT tested yet**: it presumes the custom ROM's recovery grants sufficient ADB access and mounts persist.
@@ -133,7 +167,7 @@ Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recover
 
 ---
 
-## 5. Locked bootloader + temporary root (goal: unlock)
+## 6. Locked bootloader + temporary root (goal: unlock)
 
 1. Gain temp root and make sure `adb shell` has root.
 2. From the extracted toolkit:
