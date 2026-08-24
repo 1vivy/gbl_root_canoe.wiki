@@ -50,7 +50,7 @@
    ./canoe_stage.sh
    ```
    先快照全部内容，备份 efisp，写入 BDS，逐字节校验，任何失败都会回滚。可选 `--mode 0|1|2`。
-5. 仅当 prep 报告源 ABL 不带 GBL 漏洞时（较新固件）：
+5. 仅当 prep 报告源 ABL 不带 GBL 漏洞时（较新固件），在 fastbootd 下执行：
    ```bash
    fastboot flash abl <带漏洞>.img
    ```
@@ -157,7 +157,7 @@
    ./canoe_stage.sh
    ```
    （Windows 用 `.bat`。）
-4. 看 prep 输出：如果提示 ABL 不带 GBL 漏洞 → 重启到 fastboot 执行：
+4. 看 prep 输出：如果提示 ABL 不带 GBL 漏洞 → 切到 fastbootd 执行：
    ```bash
    fastboot flash abl <带漏洞>.img
    ```

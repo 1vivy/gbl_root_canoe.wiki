@@ -50,7 +50,7 @@ Steps (PC + any custom recovery with ADB, e.g. [OrangeFox](https://orangefox.dow
    ./canoe_stage.sh
    ```
    Snapshots everything, backs up efisp, writes the BDS, verifies byte-for-byte, rolls back on any failure. Optional: `--mode 0|1|2`.
-5. Only if prep reported the source ABL lacks the GBL vulnerability (newer firmware):
+5. Only if prep reported the source ABL lacks the GBL vulnerability (newer firmware), from fastbootd:
    ```bash
    fastboot flash abl <vulnerable>.img
    ```
@@ -157,7 +157,7 @@ Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recover
    ./canoe_stage.sh
    ```
    (Windows: the `.bat` files.)
-4. Read the prep output: if it says the ABL lacks the GBL vulnerability → reboot to fastboot and:
+4. Read the prep output: if it says the ABL lacks the GBL vulnerability → switch to fastbootd and:
    ```bash
    fastboot flash abl <vulnerable>.img
    ```
