@@ -161,7 +161,7 @@ Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recover
    fastboot flash abl <vulnerable>.img
    ```
    (vulnerable ABL source: see the header of this page). Otherwise skip this step.
-4. Last step: format data in the recovery — every custom recovery has it, and you need it either way (fresh ROM flash, plus the Mode 1 TEE switch). Then reboot. **Vol+** at the white warning text = BDS menu; default Mode 1.
+4. Last step: format data in the recovery — you need it either way (fresh ROM flash, or the Mode 1 TEE switch). Then reboot. **Vol+** at the white warning text = BDS menu; default Mode 1.
 
 > ⚠️ **This workflow is NOT tested yet**: it presumes the custom ROM's recovery grants sufficient ADB access and mounts persist.
 
