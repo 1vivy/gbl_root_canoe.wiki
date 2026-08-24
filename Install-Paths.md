@@ -120,7 +120,7 @@ You also need:
    Installs the persist tree + BDS, verified, with rollback. Optional: `--mode 0|1|2`.
 6. If a wipe is needed (the default Mode 1 flips the TEE view): `adb reboot recovery`, format data in OrangeFox, then reboot. Otherwise just reboot. **Vol+** at the white warning text = BDS menu.
 
-> ⚠️ The package flasher writes BOTH slots and wipes data — back up first.
+> ⚠️ The package flasher writes BOTH slots — back up first.
 
 > ℹ️ The same flow is the update path when a newer firmware package drops.
 
