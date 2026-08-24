@@ -94,7 +94,7 @@
 
 ## 3. 使用 RegionalHybrid / Super Flasher 安装
 
-固件包：[roms.danielspringer.at](https://roms.danielspringer.at/)（你的机型 → Super Flashers / Hybrid Flashers）。
+固件包：[roms.danielspringer.at](https://roms.danielspringer.at/)（你的机型 → Super Flashers / Hybrid Flashers）。部分第三方 ROM 也是以 flasher 包形式发布的 — 同样走这条路径。
 
 还需要：
 - 第三方 Recovery 镜像（[OrangeFox](https://orangefox.download/)）
@@ -156,7 +156,7 @@
    ./canoe_prep_device.sh --slot inactive
    ./canoe_stage.sh
    ```
-   （Windows 用 `.bat`。）
+   （Windows 用 `.bat`。）可选 `--mode 0|1|2`。
 4. 看 prep 输出：如果提示 ABL 不带 GBL 漏洞 → 切到 fastbootd 执行：
    ```bash
    fastboot flash abl <带漏洞>.img

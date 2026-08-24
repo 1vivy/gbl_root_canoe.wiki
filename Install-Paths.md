@@ -94,7 +94,7 @@ Steps (PC + any custom recovery with ADB, e.g. [OrangeFox](https://orangefox.dow
 
 ## 3. Install with a RegionalHybrid / Super Flasher package
 
-Packages: [roms.danielspringer.at](https://roms.danielspringer.at/) (your device → Super Flashers / Hybrid Flashers).
+Packages: [roms.danielspringer.at](https://roms.danielspringer.at/) (your device → Super Flashers / Hybrid Flashers). Some custom ROMs ship as flasher packages too — same path.
 
 You also need:
 - a custom recovery image ([OrangeFox](https://orangefox.download/))
@@ -156,7 +156,7 @@ Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recover
    ./canoe_prep_device.sh --slot inactive
    ./canoe_stage.sh
    ```
-   (Windows: the `.bat` files.)
+   (Windows: the `.bat` files.) Optional: `--mode 0|1|2`.
 4. Read the prep output: if it says the ABL lacks the GBL vulnerability → switch to fastbootd and:
    ```bash
    fastboot flash abl <vulnerable>.img
