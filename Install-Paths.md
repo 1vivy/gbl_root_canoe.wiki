@@ -110,6 +110,7 @@ You also need:
    ```bash
    Super_Flasher.sh    # or Super_Flasher.bat on Windows
    ```
+   It reboots the phone into fastbootd mid-run and pauses — confirm on the phone and press Enter. The firmware, the grafted recovery and the substituted vulnerable ABL are all written to BOTH slots there (the ABL flash happens in the fastbootd phase).
 4. Boot the (grafted) custom recovery, enable ADB. If the flasher rebooted into Android at the end (its default), no harm — just reboot into the recovery and continue; the BDS only exists once you stage it. But going straight to recovery is better: no system boot before staging means no first-boot firmware-update path (Oplus "abl fw update") can touch the substituted ABL.
 5. Run:
    ```bash
