@@ -92,7 +92,7 @@ Steps (PC + any custom recovery with ADB, e.g. [OrangeFox](https://orangefox.dow
 
 ---
 
-## 3. New install with a RegionalHybrid / Super Flasher package
+## 3. Install with a RegionalHybrid / Super Flasher package
 
 Packages: [roms.danielspringer.at](https://roms.danielspringer.at/) (your device → Super Flashers / Hybrid Flashers).
 

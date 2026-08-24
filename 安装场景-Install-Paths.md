@@ -92,7 +92,7 @@
 
 ---
 
-## 3. 使用 RegionalHybrid / Super Flasher 全新安装
+## 3. 使用 RegionalHybrid / Super Flasher 安装
 
 固件包：[roms.danielspringer.at](https://roms.danielspringer.at/)（你的机型 → Super Flashers / Hybrid Flashers）。
 
