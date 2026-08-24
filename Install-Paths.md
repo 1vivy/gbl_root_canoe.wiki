@@ -80,8 +80,8 @@ Steps (PC + any custom recovery with ADB, e.g. [OrangeFox](https://orangefox.dow
    ```bash
    ./canoe_stage.sh
    ```
-   It snapshots everything, backs up the old efisp (chainload's loader), writes the BDS, verifies byte-for-byte, and rolls back on any failure.
-   If you ran chainload in mode 0 or 2, say so here: `./canoe_stage.sh --mode 0` (or `2`). Otherwise the record defaults to Mode 1.
+   Installs the persist tree + BDS (backing up chainload's loader first), verified, with rollback.
+   Ran chainload in mode 0 or 2? Say so: `./canoe_stage.sh --mode 0` (or `2`). Otherwise the record defaults to Mode 1.
 6. Reboot. Press **Vol+** at the white warning text to enter the BDS menu. No ABL flash is ever needed — your slots are already vulnerable.
 
 > ⚠️ Do NOT use the KSU module's first-time (Vol+) install to switch: it derives from the on-device downgraded ABL and produces a mismatched pair.
@@ -120,7 +120,7 @@ You also need:
    Installs the persist tree + BDS, verified, with rollback. Optional: `--mode 0|1|2`.
 6. Last step in the recovery: format data, then reboot. **Vol+** at the white warning text = BDS menu. Without `--mode`, the default is Mode 1 (fake locked). Data was just formatted, so the first armed boot is consistent.
 
-> ⚠️ The package flasher writes BOTH slots; follow its own instructions including the data wipe — back up first.
+> ⚠️ The package flasher writes BOTH slots and wipes data — back up first.
 
 ---
 
@@ -137,7 +137,7 @@ Needs: unlocked bootloader and [KernelSU](https://github.com/tiann/KernelSU) (Ma
 4. Flash the SAME module again → **Vol- NO** (module + WebUI only). Reboot.
 
 **WebUI** (KernelSU manager → module → WebUI):
-- After **every** OTA: open the WebUI and flash again to retain the BL version. If the new ABL still has the vulnerability it skips the BL flash; otherwise the vulnerable BL is written to the other slot for you.
+- After **every** OTA: open the WebUI and flash again to retain the BL version (skips the BL flash if the new ABL is still vulnerable; otherwise writes it to the other slot).
 - Keep **Update efisp** ON — especially for major upgrades — or the phone can hang on the first boot screen.
 - Mode switch: `0` = honest unlocked · `1` = fake locked (default) · `2` = TrustZone-only — made for greater compatibility (basically custom ROMs).
 
@@ -165,7 +165,7 @@ Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recover
 
 > ❌ `--slot inactive` is **mandatory** here: until the phone reboots, the freshly written slot is still the inactive one, and the default pull would read the OLD slot and pair the wrong firmware.
 
-> ℹ️ The ROM's format-data step already covers the required wipe. If a locked-down ROM recovery refuses the scripts, flash OrangeFox to the recovery partition instead — `fastboot flash recovery orangefox.img` — run the same two commands, then flash the ROM's own recovery back before rebooting.
+> ℹ️ The ROM's format-data covers the required wipe. If the ROM recovery refuses the scripts: `fastboot flash recovery orangefox.img`, run the same two commands, then flash the ROM's own recovery back before rebooting.
 
 ---
 
