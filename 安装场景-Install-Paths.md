@@ -110,7 +110,7 @@
    ```bash
    Super_Flasher.sh    # Windows 用 Super_Flasher.bat
    ```
-4. 进入（移植好的）第三方 Recovery，开启 ADB。
+4. 进入（移植好的）第三方 Recovery，开启 ADB。如果刷机脚本结尾直接重启进了 Android（默认行为），也没关系 — 重启进 Recovery 继续即可；BDS 只有在你 stage 之后才存在。但直接去 Recovery 更好：staging 前不进系统，就没有任何首次启动的固件更新路径（Oplus "abl fw update"）能动到替换进去的 ABL。
 5. 运行：
    ```bash
    ./canoe_stage.sh

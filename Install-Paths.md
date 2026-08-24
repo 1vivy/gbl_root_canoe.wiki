@@ -110,7 +110,7 @@ You also need:
    ```bash
    Super_Flasher.sh    # or Super_Flasher.bat on Windows
    ```
-4. Boot the (grafted) custom recovery, enable ADB.
+4. Boot the (grafted) custom recovery, enable ADB. If the flasher rebooted into Android at the end (its default), no harm — just reboot into the recovery and continue; the BDS only exists once you stage it. But going straight to recovery is better: no system boot before staging means no first-boot firmware-update path (Oplus "abl fw update") can touch the substituted ABL.
 5. Run:
    ```bash
    ./canoe_stage.sh
