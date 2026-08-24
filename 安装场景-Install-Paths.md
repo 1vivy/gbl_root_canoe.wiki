@@ -147,21 +147,22 @@
 
 ## 5. 全新第三方 ROM（用 ROM 自带 Recovery — 不需要 OrangeFox）
 
-典型 ROM 流程：fastboot 刷入 boot 镜像 → 重启到 ROM 的 Recovery → `adb sideload rom.zip`。sideload 写入的是**另一个（非活动）槽位** — 该槽位现在有 ROM 的最新 ABL，且 Recovery 里 ADB 已经在运行。直接在这里安装 canoe：
+典型 ROM 流程：fastboot 刷入 boot 镜像 → 重启到 ROM 的 Recovery → `adb sideload rom.zip`。sideload 写入的是**另一个（非活动）槽位** — 该槽位现在有 ROM 的最新 ABL。直接在这里安装 canoe：
 
 1. 按 ROM 自己的说明 sideload。**先不要**重启进系统，留在 Recovery 里。
-2. 电脑上在解压的工具包目录运行：
+2. 在 Recovery 里开启 ADB。
+3. 电脑上在解压的工具包目录运行：
    ```bash
    ./canoe_prep_device.sh --slot inactive
    ./canoe_stage.sh
    ```
    （Windows 用 `.bat`。）
-3. 看 prep 输出：如果提示 ABL 不带 GBL 漏洞 → 重启到 fastboot 执行：
+4. 看 prep 输出：如果提示 ABL 不带 GBL 漏洞 → 重启到 fastboot 执行：
    ```bash
    fastboot flash abl <带漏洞>.img
    ```
    （带漏洞 ABL 来源见本页开头。）否则跳过。
-4. 最后一步：在 Recovery 里格式化 data — 无论如何都需要（全新刷 ROM，或模式 1 的 TEE 视图切换）。然后重启。白色警告文字按**音量上** = BDS 菜单；默认模式 1。
+5. 最后一步：在 Recovery 里格式化 data — 无论如何都需要（全新刷 ROM，或模式 1 的 TEE 视图切换）。然后重启。白色警告文字按**音量上** = BDS 菜单；默认模式 1。
 
 > ⚠️ **此流程尚未测试**：它假定第三方 ROM 的 Recovery 提供足够的 ADB 权限并能挂载 persist。
 

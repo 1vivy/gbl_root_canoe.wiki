@@ -147,21 +147,22 @@ Needs: unlocked bootloader and [KernelSU](https://github.com/tiann/KernelSU) (Ma
 
 ## 5. Fresh custom ROM (ROM's own recovery — no OrangeFox needed)
 
-Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recovery → `adb sideload rom.zip`. The sideload writes the OTHER (inactive) slot — so that slot now carries the ROM's latest ABL, and ADB is already running in that recovery. Install canoe right there:
+Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recovery → `adb sideload rom.zip`. The sideload writes the OTHER (inactive) slot — so that slot now carries the ROM's latest ABL. Install canoe right there:
 
 1. Sideload the ROM per its own instructions. Stay in the recovery — do **not** reboot to system yet.
-2. From the extracted toolkit on the PC:
+2. In the recovery, enable ADB.
+3. From the extracted toolkit on the PC:
    ```bash
    ./canoe_prep_device.sh --slot inactive
    ./canoe_stage.sh
    ```
    (Windows: the `.bat` files.)
-3. Read the prep output: if it says the ABL lacks the GBL vulnerability → reboot to fastboot and:
+4. Read the prep output: if it says the ABL lacks the GBL vulnerability → reboot to fastboot and:
    ```bash
    fastboot flash abl <vulnerable>.img
    ```
    (vulnerable ABL source: see the header of this page). Otherwise skip this step.
-4. Last step: format data in the recovery — you need it either way (fresh ROM flash, or the Mode 1 TEE switch). Then reboot. **Vol+** at the white warning text = BDS menu; default Mode 1.
+5. Last step: format data in the recovery — you need it either way (fresh ROM flash, or the Mode 1 TEE switch). Then reboot. **Vol+** at the white warning text = BDS menu; default Mode 1.
 
 > ⚠️ **This workflow is NOT tested yet**: it presumes the custom ROM's recovery grants sufficient ADB access and mounts persist.
 
