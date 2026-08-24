@@ -2,8 +2,6 @@
 
 # Xiaomi & OnePlus System Update Security Warning
 
-> ⚠️ **Validation status:** Host builds and test fixtures are validated. On-device validation is scoped to a OnePlus Ace 6T (CPH2767, `macan`) running OxygenOS `CPH2767_16.0.9.401(EX01)`, using the RAM-only staged-BDS path; sidecar loading, hook arming, KeyMaster rewrites, and SCM drops were confirmed. No other device and no permanent installation have been validated.
-
 ## Universal SCM safeguards (all modes)
 
 All modes (0/1/2) best-effort suppress the TrustZone fuse and anti-rollback SCM requests during launch and OTA refresh. This prevents **further advancement only**: it cannot un-blow an already-blown fuse or lower an already-raised rollback floor. If the SCM protocol is absent, launch continues and the `hooks-armed ... scm=0` marker records that the safeguard was unavailable.
@@ -76,8 +74,6 @@ The module installer and WebUI support both Chinese and English.
 ---
 
 # 小米与一加系统更新安全警告
-
-> ⚠️ **验证状态：** 主机端构建与测试夹具已通过验证。实机验证范围仅包括一加 Ace 6T（CPH2767，`macan`），运行 OxygenOS `CPH2767_16.0.9.401(EX01)`，通过仅驻留内存的 staged-BDS 路径完成；已确认 sidecar 加载、钩子武装、KeyMaster 重写和 SCM 丢弃。其他设备以及永久安装尚未验证。
 
 ## 通用 SCM 保护（所有模式）
 
