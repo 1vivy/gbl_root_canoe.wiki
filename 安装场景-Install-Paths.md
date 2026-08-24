@@ -54,7 +54,7 @@
    ```bash
    fastboot flash abl <带漏洞>.img
    ```
-6. 重启。开机出现白色警告文字时按**音量上**进入 BDS 菜单。未指定 `--mode` 时默认为模式 1（假锁定）。
+6. 最后一步在 Recovery 里格式化 data（默认模式 1 需要；如果你用 `--mode 0` 安装则可跳过），然后重启。开机出现白色警告文字时按**音量上**进入 BDS 菜单。
 
 > ⚠️ 原厂配对必须来自**同一个**版本 — 拿带漏洞的旧版 `abl.img` 配当前的 `vbmeta.img`，正是配对参数保护机制所拒绝的不匹配。
 
@@ -111,16 +111,18 @@
    ```bash
    Super_Flasher.sh    # Windows 用 Super_Flasher.bat
    ```
-   两个阶段：bootloader fastboot 先刷 boot 镜像，然后手机重启进 fastbootd（在手机上确认后按回车继续），由它刷写 bootchain 镜像 — 包括替换进去的带漏洞 ABL，写入**两个**槽位 — 以及 HLOS 镜像。当脚本问 "Do you want to wipe data?" 时，回答 **Y** — 脚本就不会把手机重启进 Android。
-4. 在手机上点一下启用 ADB（fastboot 界面一键即可）。然后电脑端执行 `adb reboot recovery` — 手机会进入 flasher 刚装好的移植 recovery。（擦除问题误答了 N 被重启进 Android？也没关系 — BDS 只有在你 stage 之后才存在；进 Recovery 继续即可。）
+   两个阶段：bootloader fastboot 先刷 boot 镜像，然后手机重启进 fastbootd（在手机上确认后按回车继续），由它刷写 bootchain 镜像 — 包括替换进去的带漏洞 ABL，写入**两个**槽位 — 以及 HLOS 镜像。当脚本问 "Do you want to wipe data?" 时，回答 **Y** — 这个提示是照着原厂 recovery 写的；回答 Y 同时也让脚本不会把手机重启进 Android。最后在 OrangeFox 里格式化即可。
+4. 点一下 **enable adb** — 就是 OrangeFox fastbootd 界面上的那个按钮。就停在这里；这个环境本身就有 root 的 adb shell，所以整条路径不需要多余的重启。（擦除问题误答了 N 被重启进 Android？也没关系 — BDS 只有在你 stage 之后才存在；进 Recovery 继续即可。）
 5. 电脑端运行：
    ```bash
    ./canoe_stage.sh
    ```
    安装 persist 目录树 + BDS，带校验和回滚。可选 `--mode 0|1|2`。
-6. 最后一步在 Recovery 里格式化 data，然后重启。白色警告文字按**音量上** = BDS 菜单。未指定 `--mode` 时默认为模式 1（假锁定）。data 刚格式化过，所以首次受控启动状态一致。
+6. 如果需要清除数据（默认模式 1 会切换 TEE 视图）：`adb reboot recovery`，在 OrangeFox 里格式化 data，然后重启。否则直接重启。白色警告文字按**音量上** = BDS 菜单。
 
 > ⚠️ 刷机脚本会写**两个**槽位并清除数据 — 先备份。
+
+> ℹ️ 以后有新固件包时，同样的流程就是升级路径。
 
 ---
 
@@ -178,7 +180,7 @@
    ./canoe_stage.sh --mode 1
    ```
    （Windows 用 `.bat`。配对从正在运行的原厂固件拉取，始终一致。）
-3. 看 prep 输出：如果提示 ABL 不带 GBL 漏洞 → **先停下来去群里问**。锁定设备上降级只能用 root 写入，且只有 anti-rollback 版本允许时才能启动。
+3. 看 prep 输出：如果提示 ABL 不带 GBL 漏洞 → 用 root 把带漏洞的 ABL dd 到**两个**槽位（`abl_a` 与 `abl_b`）。只有 anti-rollback 版本允许时才能启动 — 不确定就先停下来问。
 
 然后选择：
 

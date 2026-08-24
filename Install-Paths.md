@@ -54,7 +54,7 @@ Steps (PC + any custom recovery with ADB, e.g. [OrangeFox](https://orangefox.dow
    ```bash
    fastboot flash abl <vulnerable>.img
    ```
-6. Reboot. Press **Vol+** at the white warning text to enter the BDS menu. Without `--mode` the default is Mode 1 (fake locked).
+6. Last step in the recovery: format data (required for the default Mode 1; skip it if you installed with `--mode 0`), then reboot. Press **Vol+** at the white warning text to enter the BDS menu.
 
 > ⚠️ The stock pair must come from the SAME build — a vulnerable older `abl.img` plus your current `vbmeta.img` is exactly the mismatch the paired-flags guard rejects.
 
@@ -111,16 +111,18 @@ You also need:
    ```bash
    Super_Flasher.sh    # or Super_Flasher.bat on Windows
    ```
-   Two stages: bootloader fastboot writes the boot images, then the phone reboots into fastbootd (confirm on the phone, press Enter) which writes the bootchain images — including the substituted vulnerable ABL, to BOTH slots — and the HLOS images. When it asks "Do you want to wipe data?", answer **Y** — the script then does NOT reboot the phone into Android.
-4. On the phone, enable ADB (one tap on the fastboot screen). Then from the PC: `adb reboot recovery` — the phone lands in the grafted custom recovery the flasher just installed. (Answered N by mistake at the wipe prompt and it rebooted into Android? No harm — the BDS only exists once you stage it; boot the recovery and continue.)
+   Two stages: bootloader fastboot writes the boot images, then the phone reboots into fastbootd (confirm on the phone, press Enter) which writes the bootchain images — including the substituted vulnerable ABL, to BOTH slots — and the HLOS images. When it asks "Do you want to wipe data?", answer **Y** — that prompt was written for the stock recovery, and Y also stops the script rebooting the phone into Android. You format in OrangeFox at the end instead.
+4. Tap **enable adb** — the button right there in OrangeFox's fastbootd screen. Stay there; that environment already has a root adb shell, which is why this whole path needs no extra reboot. (Answered N by mistake at the wipe prompt and it rebooted into Android? No harm — the BDS only exists once you stage it; boot the recovery and continue.)
 5. From the PC:
    ```bash
    ./canoe_stage.sh
    ```
    Installs the persist tree + BDS, verified, with rollback. Optional: `--mode 0|1|2`.
-6. Last step in the recovery: format data, then reboot. **Vol+** at the white warning text = BDS menu. Without `--mode`, the default is Mode 1 (fake locked). Data was just formatted, so the first armed boot is consistent.
+6. If a wipe is needed (the default Mode 1 flips the TEE view): `adb reboot recovery`, format data in OrangeFox, then reboot. Otherwise just reboot. **Vol+** at the white warning text = BDS menu.
 
 > ⚠️ The package flasher writes BOTH slots and wipes data — back up first.
+
+> ℹ️ The same flow is the update path when a newer firmware package drops.
 
 ---
 
@@ -178,7 +180,7 @@ Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recover
    ./canoe_stage.sh --mode 1
    ```
    (Windows: the `.bat` files. The pair is pulled from the running stock firmware, so it is always consistent.)
-3. Read the prep output: if it reports the ABL lacks the GBL vulnerability → **STOP and ask in the thread first**. On a locked device the downgrade can only be written with root, and it only boots if the anti-rollback floor still allows it.
+3. Read the prep output: if it reports the ABL lacks the GBL vulnerability → dd your vulnerable ABL to BOTH slots with root (`abl_a` and `abl_b`). It only boots if the anti-rollback floor still allows it — if you are unsure, **stop and ask first**.
 
 Then choose:
 
