@@ -13,7 +13,7 @@ Fake-locked bootloader + Superfastboot BDS for **Snapdragon 8 Gen 5 / 8 Elite Ge
 ## Hard requirements (every path)
 
 - Snapdragon 8 Gen 5 (SM8845) / 8 Elite Gen 5 (SM8850) **only**
-- Kernel **without** Baseband Guard
+- A kernel that permits writes to `abl` and `efisp` — Baseband Guard blocks them (WildKernel reportedly no longer does)
 - A GBL-vulnerable ABL on the `abl` partition (each scenario says how)
 
 ## Warnings

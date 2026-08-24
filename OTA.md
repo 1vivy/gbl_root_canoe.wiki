@@ -31,7 +31,7 @@ If the abl avb version changes, this method will cause a **hard brick**.
 
 ## OnePlus
 
-The vulnerability is not yet fixed, but given the previous "fuse" incident, it is still recommended to use Hail to freeze system updates.
+Newer builds fix the loader path, so an older vulnerable ABL stays on the `abl` partition; given the previous "fuse" incident, it is still recommended to use Hail to freeze system updates.
 
 **⚠️ Warnings：**
 - **Do NOT update unless necessary / on a primary device**
@@ -42,7 +42,7 @@ The vulnerability is not yet fixed, but given the previous "fuse" incident, it i
 - You can also use the module for OTA
 
 **Version info：**
-- version **761** is fixed
+- Vulnerable through `16.0.5.7xx` and below; newer builds are fixed, so keep a vulnerable ABL for the `abl` partition and let the patched loader track your firmware.
 
 
 ## Regarding future fuse of abl anti-rollback versions
@@ -115,7 +115,7 @@ Mode 0/1/2 在启动和 OTA 刷新期间都会尽力抑制 TrustZone 熔断和 a
 - 也可使用模块 OTA
 
 **版本信息：**
-- 版本 **761** 修复
+- `16.0.5.7xx` 及更低版本带漏洞；更新的版本已修复，因此 `abl` 分区要保留一个带漏洞的 ABL，让修补后的 loader 跟随你的固件。
 
 
 ## 关于未来熔断 anti-rollback 版本

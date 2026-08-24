@@ -13,7 +13,7 @@
 ## 硬性要求（所有路径）
 
 - 仅限骁龙 8 Gen 5（SM8845）/ 8 Elite Gen 5（SM8850）
-- 内核**没有** Baseband Guard
+- 内核允许写入 `abl` 与 `efisp` — Baseband Guard 会拦截（据称 WildKernel 现在不再拦截）
 - `abl` 分区必须是带 GBL 漏洞的版本（每个场景会说明）
 
 ## 警告
