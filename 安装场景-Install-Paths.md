@@ -112,13 +112,13 @@
    Super_Flasher.sh    # Windows 用 Super_Flasher.bat
    ```
    两个阶段：bootloader fastboot 先刷 boot 镜像，然后手机重启进 fastbootd（在手机上确认后按回车继续），由它刷写 bootchain 镜像 — 包括替换进去的带漏洞 ABL，写入**两个**槽位 — 以及 HLOS 镜像。当脚本问 "Do you want to wipe data?" 时，回答 **Y** — 脚本就不会把手机重启进 Android。
-4. 进入（移植好的）第三方 Recovery，格式化 data，开启 ADB。（误答了 N 被重启进 Android？也没关系 — BDS 只有在你 stage 之后才存在；进 Recovery 继续即可。）
-5. 运行：
+4. 在手机上点一下启用 ADB（fastboot 界面一键即可）。然后电脑端执行 `adb reboot recovery` — 手机会进入 flasher 刚装好的移植 recovery。（擦除问题误答了 N 被重启进 Android？也没关系 — BDS 只有在你 stage 之后才存在；进 Recovery 继续即可。）
+5. 电脑端运行：
    ```bash
    ./canoe_stage.sh
    ```
    安装 persist 目录树 + BDS，带校验和回滚。可选 `--mode 0|1|2`。
-6. 重启。白色警告文字按**音量上** = BDS 菜单。未指定 `--mode` 时默认为模式 1（假锁定）。
+6. 最后一步在 Recovery 里格式化 data，然后重启。白色警告文字按**音量上** = BDS 菜单。未指定 `--mode` 时默认为模式 1（假锁定）。data 刚格式化过，所以首次受控启动状态一致。
 
 > ⚠️ 刷机脚本会写**两个**槽位；按它自己的说明操作（包括清除数据） — 先备份。
 

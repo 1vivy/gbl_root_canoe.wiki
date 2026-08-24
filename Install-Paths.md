@@ -112,13 +112,13 @@ You also need:
    Super_Flasher.sh    # or Super_Flasher.bat on Windows
    ```
    Two stages: bootloader fastboot writes the boot images, then the phone reboots into fastbootd (confirm on the phone, press Enter) which writes the bootchain images — including the substituted vulnerable ABL, to BOTH slots — and the HLOS images. When it asks "Do you want to wipe data?", answer **Y** — the script then does NOT reboot the phone into Android.
-4. Boot the (grafted) custom recovery, format data, enable ADB. (Answered N by mistake and it rebooted into Android? No harm — the BDS only exists once you stage it; boot the recovery and continue.)
-5. Run:
+4. On the phone, enable ADB (one tap on the fastboot screen). Then from the PC: `adb reboot recovery` — the phone lands in the grafted custom recovery the flasher just installed. (Answered N by mistake at the wipe prompt and it rebooted into Android? No harm — the BDS only exists once you stage it; boot the recovery and continue.)
+5. From the PC:
    ```bash
    ./canoe_stage.sh
    ```
    Installs the persist tree + BDS, verified, with rollback. Optional: `--mode 0|1|2`.
-6. Reboot. **Vol+** at the white warning text = BDS menu. Without `--mode`, the default is Mode 1 (fake locked).
+6. Last step in the recovery: format data, then reboot. **Vol+** at the white warning text = BDS menu. Without `--mode`, the default is Mode 1 (fake locked). Data was just formatted, so the first armed boot is consistent.
 
 > ⚠️ The package flasher writes BOTH slots; follow its own instructions including the data wipe — back up first.
 
