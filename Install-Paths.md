@@ -1,0 +1,161 @@
+# Install Paths — pick your scenario
+
+Fake-locked bootloader + Superfastboot BDS for **Snapdragon 8 Gen 5 / 8 Elite Gen 5** devices.
+
+📦 [Releases](https://github.com/1vivy/gbl_root_canoe/releases)
+- `magisk_module.zip` → the module path (scenario 3)
+- `toolkit_linux.zip` / `toolkit_windows.zip` → the PC paths (scenarios 1, 2, 4 & 5)
+
+🧩 Vulnerable ABLs: [roms.danielspringer.at](https://roms.danielspringer.at/) → your device → a 16.0.5.7xx-or-below version → download the image, take its `abl` (those builds are typically vulnerable).
+
+## Hard requirements (every path)
+
+- Snapdragon 8 Gen 5 (SM8845) / 8 Elite Gen 5 (SM8850) **only**
+- Kernel **without** Baseband Guard
+- A GBL-vulnerable ABL on the `abl` partition (each scenario says how)
+
+## Warnings
+
+- ⚠️ **Mode 1 (fake locked):** keep AVB enabled on init-verified partitions, and never modify `dtbo` while hardware-relocked.
+- ⚠️ Whenever a guide says **format data** it is NOT optional: a flip between the locked and unlocked TEE view makes existing data unreadable.
+- ⚠️ After every OTA or firmware flash, re-flash via the module WebUI so the patched ABL tracks the new firmware: the on-slot vulnerable ABL chainloads the patched **latest** ABL, and the two must stay consistent.
+- ⚠️ Not for cheating. The TEE still exposes the real device identity — abuse gets the device blacklisted.
+
+> ℹ️ PC installs can set the boot mode at install time: `canoe_stage --mode 0|1|2`. Without it the record defaults to Mode 1 (fake locked).
+
+---
+
+## 1. Switching over from gbl-chainload
+
+Your slots already carry **GBL-vulnerable (downgraded) ABLs** — that was a chainload prerequisite, and your OTA/flash flow already accounts for the `abl` partition.
+
+The one trap: your on-device `abl` partition **no longer matches** your installed firmware — nothing may derive the boot chain from it.
+
+Steps (PC + any custom recovery with ADB, e.g. [OrangeFox](https://orangefox.download/)):
+
+1. Extract `toolkit_linux.zip` / `toolkit_windows.zip` from Releases.
+2. Get the STOCK `abl.img` + `vbmeta.img` of the EXACT firmware currently installed (from its full OTA package).
+3. Boot the custom recovery, enable ADB.
+4. Run:
+   ```bash
+   ./canoe_prep_device.sh --abl stock_abl.img --vbmeta stock_vbmeta.img
+   ```
+   (Windows: `canoe_prep_device.bat` — BOTH flags together, always, never just one.)
+5. Run:
+   ```bash
+   ./canoe_stage.sh
+   ```
+   It snapshots everything, backs up the old efisp (chainload's loader), writes the BDS, verifies byte-for-byte, and rolls back on any failure.
+   If you ran chainload in mode 0 or 2, say so here: `./canoe_stage.sh --mode 0` (or `2`). Otherwise the record defaults to Mode 1.
+6. Reboot. Press **Vol+** at the white warning text to enter the BDS menu.
+
+> ⚠️ Do NOT use the KSU module's first-time (Vol+) install to switch: it derives from the on-device downgraded ABL and produces a mismatched pair.
+
+> ℹ️ Chainload mode 1 → canoe Mode 1 keeps the same locked TEE view: no wipe, nothing changes. Switching to a different mode flips the view and forces a format.
+
+> ℹ️ Afterwards you may flash the module and choose Vol- (NO): that adds only the WebUI for OTA retention — no boot-chain writes.
+
+---
+
+## 2. New install with a RegionalHybrid / Super Flasher package
+
+Packages: [roms.danielspringer.at](https://roms.danielspringer.at/) (your device → Super Flashers / Hybrid Flashers).
+
+You also need:
+- a custom recovery image ([OrangeFox](https://orangefox.download/))
+- a GBL-vulnerable `abl.img` (see the header of this page)
+
+1. Extract the firmware package and the toolkit on the PC.
+2. Prepare the package (no device needed):
+   ```bash
+   ./canoe_prep.sh --pkg <package_dir> --recovery <orangefox>.img --abl <vulnerable>.img --in-place
+   ```
+   (Windows: `canoe_prep.bat`, same options.)
+   This grafts the package's official recovery-vbmeta onto your custom recovery — because the flasher writes recovery to BOTH slots — and substitutes the vulnerable ABL. Originals are kept as `*.canoe-orig`.
+3. Run the package's OWN flasher, unchanged:
+   ```bash
+   Super_Flasher.sh    # or Super_Flasher.bat on Windows
+   ```
+4. Boot the (grafted) custom recovery, enable ADB.
+5. Run:
+   ```bash
+   ./canoe_stage.sh
+   ```
+   Installs the persist tree + BDS, verified, with rollback. Optional: `--mode 0|1|2`.
+6. Reboot. **Vol+** at the white warning text = BDS menu. Without `--mode`, the default is Mode 1 (fake locked).
+
+> ⚠️ The package flasher writes BOTH slots; follow its own instructions including the data wipe — back up first.
+
+---
+
+## 3. KSU module (webmodule)
+
+Needs: unlocked bootloader and [KernelSU](https://github.com/tiann/KernelSU) (Magisk/APatch also work).
+
+1. Flash `magisk_module.zip` ("Fake BL EFISP / 假回锁") in KernelSU. The volume keys are the only input:
+   - Language: **Vol+ 中文 / Vol- English**
+   - Extra patches: **Vol- = skip** (recommended). If you enable "remove super verification": NEVER modify `system` / `system_dlkm` / `vendor` afterwards.
+   - "First time?" → **Vol+ YES**
+2. If it reports your ABL lacks the GBL vulnerability: **Vol+** = download a signed older ABL from the repo and downgrade the `abl` partition automatically.
+3. Reboot to recovery → **FORMAT DATA** (mandatory — the fake-locked view cannot read data written while unlocked). The first boot may crash once — just retry.
+4. Flash the SAME module again → **Vol- NO** (module + WebUI only). Reboot.
+
+**WebUI** (KernelSU manager → module → WebUI):
+- After **every** OTA: open the WebUI and flash again to retain the BL version. If the new ABL still has the vulnerability it skips the BL flash; otherwise the vulnerable BL is written to the other slot for you.
+- Keep **Update efisp** ON — especially for major upgrades — or the phone can hang on the first boot screen.
+- Mode switch: `0` = honest unlocked · `1` = fake locked (default) · `2` = TrustZone-only — made for greater compatibility (basically custom ROMs).
+
+---
+
+## 4. Fresh custom ROM (ROM's own recovery — no OrangeFox needed)
+
+Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recovery → `adb sideload rom.zip`. The sideload writes the OTHER (inactive) slot — so that slot now carries the ROM's latest ABL, and ADB is already running in that recovery. Install canoe right there:
+
+1. Finish the ROM flow up to and including the sideload and the ROM's format-data step. Do **not** reboot to system yet.
+2. From the extracted toolkit on the PC:
+   ```bash
+   ./canoe_prep_device.sh --slot inactive
+   ./canoe_stage.sh
+   ```
+   (Windows: the `.bat` files.)
+3. Read the prep output: if it says the ABL lacks the GBL vulnerability → reboot to fastboot and:
+   ```bash
+   fastboot flash abl <vulnerable>.img
+   ```
+   (vulnerable ABL source: see the header of this page). Otherwise skip this.
+4. Reboot to system. **Vol+** at the white warning text = BDS menu; default Mode 1.
+
+> ⚠️ **This workflow is NOT tested yet**: it presumes the custom ROM's recovery grants sufficient ADB access and mounts persist.
+
+> ❌ `--slot inactive` is **mandatory** here: until the phone reboots, the freshly written slot is still the inactive one, and the default pull would read the OLD slot and pair the wrong firmware.
+
+> ℹ️ The ROM's format-data step already covers the required wipe. If a locked-down ROM recovery refuses the scripts, temp-boot OrangeFox instead — `fastboot boot orangefox.img`, do NOT flash it — and run the same two commands.
+
+---
+
+## 5. Locked bootloader + temporary root (goal: unlock)
+
+1. Gain temp root and make sure `adb shell` has root.
+2. From the extracted toolkit:
+   ```bash
+   ./canoe_prep_device.sh
+   ./canoe_stage.sh --mode 1
+   ```
+   (Windows: the `.bat` files. The pair is pulled from the running stock firmware, so it is always consistent.)
+3. Read the prep output: if it reports the ABL lacks the GBL vulnerability → **STOP and ask in the thread first**. On a locked device the downgrade can only be written with root, and it only boots if the anti-rollback floor still allows it.
+
+Then choose:
+
+**A — zero-wipe bonus (Mode 1)** ⭐ recommended
+
+You already installed with `--mode 1`: reboot. Done.
+The phone stays hardware-locked AND projects locked everywhere — a consistent state, so your data survives untouched. Root, modules and customization all work; the real unlock becomes unnecessary.
+
+**B — traditional real unlock (Mode 0 + wipe)**
+
+1. Install with `--mode 0` instead.
+2. Enter Superfastboot (**Vol+** at the white warning text).
+3. `fastboot flashing unlock` — Superfastboot's unlock does NOT wipe by itself.
+4. Reboot to recovery → format data (the TEE view really flipped now; the old data is unreadable).
+
+> ℹ️ Temp root expires on reboot; the canoe install is permanent.
