@@ -149,7 +149,7 @@
 
 典型 ROM 流程：fastboot 刷入 boot 镜像 → 重启到 ROM 的 Recovery → `adb sideload rom.zip`。sideload 写入的是**另一个（非活动）槽位** — 该槽位现在有 ROM 的最新 ABL，且 Recovery 里 ADB 已经在运行。直接在这里安装 canoe：
 
-1. 完成 ROM 流程，包括 sideload 和 ROM 要求的格式化 data。**先不要**重启进系统。
+1. 按 ROM 自己的说明 sideload。**先不要**重启进系统，留在 Recovery 里。
 2. 电脑上在解压的工具包目录运行：
    ```bash
    ./canoe_prep_device.sh --slot inactive
@@ -161,13 +161,13 @@
    fastboot flash abl <带漏洞>.img
    ```
    （带漏洞 ABL 来源见本页开头。）否则跳过。
-4. 重启进系统。白色警告文字按**音量上** = BDS 菜单；默认模式 1。
+4. 最后一步：在 Recovery 里格式化 data — 每个第三方 Recovery 都有这个功能，而且两个理由都要求它（全新刷 ROM，以及模式 1 的 TEE 视图切换）。然后重启。白色警告文字按**音量上** = BDS 菜单；默认模式 1。
 
 > ⚠️ **此流程尚未测试**：它假定第三方 ROM 的 Recovery 提供足够的 ADB 权限并能挂载 persist。
 
 > ❌ `--slot inactive` 在这里是**必须的**：手机重启前，刚写入的槽位仍是非活动槽位，默认拉取会读到**旧**槽位，配对错误的固件。
 
-> ℹ️ ROM 流程的格式化 data 已覆盖所需的清除。如果 ROM Recovery 拒绝脚本运行：`fastboot flash recovery orangefox.img`，运行同样的两条命令，重启前把 ROM 自带的 recovery 刷回。
+> ℹ️ 如果 ROM 的 Recovery 拒绝脚本运行：`fastboot flash recovery orangefox.img`，在那里运行这两条命令，重启前把 ROM 自带的 recovery 刷回。
 
 ---
 

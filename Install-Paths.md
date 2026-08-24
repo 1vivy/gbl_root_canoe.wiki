@@ -149,7 +149,7 @@ Needs: unlocked bootloader and [KernelSU](https://github.com/tiann/KernelSU) (Ma
 
 Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recovery → `adb sideload rom.zip`. The sideload writes the OTHER (inactive) slot — so that slot now carries the ROM's latest ABL, and ADB is already running in that recovery. Install canoe right there:
 
-1. Finish the ROM flow up to and including the sideload and the ROM's format-data step. Do **not** reboot to system yet.
+1. Sideload the ROM per its own instructions. Stay in the recovery — do **not** reboot to system yet.
 2. From the extracted toolkit on the PC:
    ```bash
    ./canoe_prep_device.sh --slot inactive
@@ -161,13 +161,13 @@ Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recover
    fastboot flash abl <vulnerable>.img
    ```
    (vulnerable ABL source: see the header of this page). Otherwise skip this step.
-4. Reboot to system. **Vol+** at the white warning text = BDS menu; default Mode 1.
+4. Last step: format data in the recovery — every custom recovery has it, and you need it either way (fresh ROM flash, plus the Mode 1 TEE switch). Then reboot. **Vol+** at the white warning text = BDS menu; default Mode 1.
 
 > ⚠️ **This workflow is NOT tested yet**: it presumes the custom ROM's recovery grants sufficient ADB access and mounts persist.
 
 > ❌ `--slot inactive` is **mandatory** here: until the phone reboots, the freshly written slot is still the inactive one, and the default pull would read the OLD slot and pair the wrong firmware.
 
-> ℹ️ The ROM's format-data covers the required wipe. If the ROM recovery refuses the scripts: `fastboot flash recovery orangefox.img`, run the same two commands, then flash the ROM's own recovery back before rebooting.
+> ℹ️ If the ROM's recovery refuses the scripts: `fastboot flash recovery orangefox.img`, run the two commands there, then flash the ROM's own recovery back before rebooting.
 
 ---
 
