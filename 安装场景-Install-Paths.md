@@ -111,7 +111,7 @@
    ```bash
    Super_Flasher.sh    # Windows 用 Super_Flasher.bat
    ```
-   两个阶段：bootloader fastboot 先刷 boot 镜像，然后手机重启进 fastbootd（在手机上确认后按回车继续），由它刷写 bootchain 镜像 — 包括替换进去的带漏洞 ABL，写入**两个**槽位 — 以及 HLOS 镜像。当脚本问 "Do you want to wipe data?" 时，回答 **Y** — 这个提示是照着原厂 recovery 写的；回答 Y 同时也让脚本不会把手机重启进 Android。最后在 OrangeFox 里格式化即可。
+   两个阶段：bootloader fastboot 先刷 boot 镜像，然后手机重启进 fastbootd（在手机上确认后按回车继续），由它刷写 bootchain 镜像 — 包括替换进去的带漏洞 ABL，写入**两个**槽位 — 以及 HLOS 镜像。当脚本问 "Do you want to wipe data?" 时，回答 **Y** — 这个提示是照着原厂 recovery 写的；回答 Y 同时也让脚本不会把手机重启进 Android。
 4. 点一下 **enable adb** — 就是 OrangeFox fastbootd 界面上的那个按钮。就停在这里；这个环境本身就有 root 的 adb shell，所以整条路径不需要多余的重启。（擦除问题误答了 N 被重启进 Android？也没关系 — BDS 只有在你 stage 之后才存在；进 Recovery 继续即可。）
 5. 电脑端运行：
    ```bash

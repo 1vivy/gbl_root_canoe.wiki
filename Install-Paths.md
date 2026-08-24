@@ -111,7 +111,7 @@ You also need:
    ```bash
    Super_Flasher.sh    # or Super_Flasher.bat on Windows
    ```
-   Two stages: bootloader fastboot writes the boot images, then the phone reboots into fastbootd (confirm on the phone, press Enter) which writes the bootchain images — including the substituted vulnerable ABL, to BOTH slots — and the HLOS images. When it asks "Do you want to wipe data?", answer **Y** — that prompt was written for the stock recovery, and Y also stops the script rebooting the phone into Android. You format in OrangeFox at the end instead.
+   Two stages: bootloader fastboot writes the boot images, then the phone reboots into fastbootd (confirm on the phone, press Enter) which writes the bootchain images — including the substituted vulnerable ABL, to BOTH slots — and the HLOS images. When it asks "Do you want to wipe data?", answer **Y** — that prompt was written for the stock recovery, and Y also stops the script rebooting the phone into Android.
 4. Tap **enable adb** — the button right there in OrangeFox's fastbootd screen. Stay there; that environment already has a root adb shell, which is why this whole path needs no extra reboot. (Answered N by mistake at the wipe prompt and it rebooted into Android? No harm — the BDS only exists once you stage it; boot the recovery and continue.)
 5. From the PC:
    ```bash
