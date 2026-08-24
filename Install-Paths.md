@@ -22,6 +22,7 @@ Fake-locked bootloader + Superfastboot BDS for **Snapdragon 8 Gen 5 / 8 Elite Ge
 - ⚠️ Whenever a guide says **format data** it is NOT optional: a flip between the locked and unlocked TEE view makes existing data unreadable.
 - ⚠️ After every OTA or firmware flash, re-flash via the module WebUI so the patched ABL tracks the new firmware: the on-slot vulnerable ABL chainloads the patched **latest** ABL, and the two must stay consistent.
 - ⚠️ Not for cheating. The TEE still exposes the real device identity — abuse gets the device blacklisted.
+- ❌ NEVER `fastboot boot <image>` (temp-booting) on these devices — it bricks them.
 
 > ℹ️ PC installs can set the boot mode at install time: `canoe_stage --mode 0|1|2`. Without it the record defaults to Mode 1 (fake locked).
 
@@ -110,8 +111,8 @@ You also need:
    ```bash
    Super_Flasher.sh    # or Super_Flasher.bat on Windows
    ```
-   It reboots the phone into fastbootd mid-run and pauses — confirm on the phone and press Enter. The firmware, the grafted recovery and the substituted vulnerable ABL are all written to BOTH slots there (the ABL flash happens in the fastbootd phase).
-4. Boot the (grafted) custom recovery, enable ADB. If the flasher rebooted into Android at the end (its default), no harm — just reboot into the recovery and continue; the BDS only exists once you stage it. But going straight to recovery is better: no system boot before staging means no first-boot firmware-update path (Oplus "abl fw update") can touch the substituted ABL.
+   Two stages: bootloader fastboot writes the boot images, then the phone reboots into fastbootd (confirm on the phone, press Enter) which writes the bootchain images — including the substituted vulnerable ABL, to BOTH slots — and the HLOS images. When it asks "Do you want to wipe data?", answer **Y** — the script then does NOT reboot the phone into Android.
+4. Boot the (grafted) custom recovery, format data, enable ADB. (Answered N by mistake and it rebooted into Android? No harm — the BDS only exists once you stage it; boot the recovery and continue.)
 5. Run:
    ```bash
    ./canoe_stage.sh
@@ -164,7 +165,7 @@ Typical ROM flow: fastboot-flash the boot images → reboot to the ROM's recover
 
 > ❌ `--slot inactive` is **mandatory** here: until the phone reboots, the freshly written slot is still the inactive one, and the default pull would read the OLD slot and pair the wrong firmware.
 
-> ℹ️ The ROM's format-data step already covers the required wipe. If a locked-down ROM recovery refuses the scripts, temp-boot OrangeFox instead — `fastboot boot orangefox.img`, do NOT flash it — and run the same two commands.
+> ℹ️ The ROM's format-data step already covers the required wipe. If a locked-down ROM recovery refuses the scripts, flash OrangeFox to the recovery partition instead — `fastboot flash recovery orangefox.img` — run the same two commands, then flash the ROM's own recovery back before rebooting.
 
 ---
 

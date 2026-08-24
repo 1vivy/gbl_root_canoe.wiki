@@ -22,6 +22,7 @@
 - ⚠️ 凡指南要求**格式化 data** 都不是可选项：锁定/解锁 TEE 视图一旦发生切换，现有数据将无法读取。
 - ⚠️ 每次 OTA 或刷固件后，通过模块 WebUI 重新刷写，让修补后的 ABL 跟上新固件：槽位上的带漏洞 ABL 会链式加载修补过的**最新** ABL，两者必须保持一致。
 - ⚠️ 不得用于开挂。TEE 仍会暴露设备真实身份 — 滥用会导致设备被拉黑。
+- ❌ 绝不要在这些设备上使用 `fastboot boot <镜像>`（临时启动）— 会变砖。
 
 > ℹ️ 电脑端安装时可直接指定启动模式：`canoe_stage --mode 0|1|2`。不指定时记录默认为模式 1（假锁定）。
 
@@ -110,8 +111,8 @@
    ```bash
    Super_Flasher.sh    # Windows 用 Super_Flasher.bat
    ```
-   脚本中途会把手机重启进 fastbootd 并暂停 — 在手机上确认后按回车继续。固件、移植好的 recovery 和替换进去的带漏洞 ABL 都在这个阶段写入**两个**槽位（ABL 是在 fastbootd 阶段刷入的）。
-4. 进入（移植好的）第三方 Recovery，开启 ADB。如果刷机脚本结尾直接重启进了 Android（默认行为），也没关系 — 重启进 Recovery 继续即可；BDS 只有在你 stage 之后才存在。但直接去 Recovery 更好：staging 前不进系统，就没有任何首次启动的固件更新路径（Oplus "abl fw update"）能动到替换进去的 ABL。
+   两个阶段：bootloader fastboot 先刷 boot 镜像，然后手机重启进 fastbootd（在手机上确认后按回车继续），由它刷写 bootchain 镜像 — 包括替换进去的带漏洞 ABL，写入**两个**槽位 — 以及 HLOS 镜像。当脚本问 "Do you want to wipe data?" 时，回答 **Y** — 脚本就不会把手机重启进 Android。
+4. 进入（移植好的）第三方 Recovery，格式化 data，开启 ADB。（误答了 N 被重启进 Android？也没关系 — BDS 只有在你 stage 之后才存在；进 Recovery 继续即可。）
 5. 运行：
    ```bash
    ./canoe_stage.sh
@@ -164,7 +165,7 @@
 
 > ❌ `--slot inactive` 在这里是**必须的**：手机重启前，刚写入的槽位仍是非活动槽位，默认拉取会读到**旧**槽位，配对错误的固件。
 
-> ℹ️ ROM 流程的格式化 data 已覆盖所需的清除。如果某个受限的 ROM Recovery 拒绝脚本运行，改为临时启动 OrangeFox — `fastboot boot orangefox.img`，**不要刷入** — 再运行同样的两条命令。
+> ℹ️ ROM 流程的格式化 data 已覆盖所需的清除。如果某个受限的 ROM Recovery 拒绝脚本运行，改为把 OrangeFox 刷入 recovery 分区 — `fastboot flash recovery orangefox.img` — 运行同样的两条命令，重启前再把 ROM 自带的 recovery 刷回。
 
 ---
 
