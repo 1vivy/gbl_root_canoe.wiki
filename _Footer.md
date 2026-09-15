@@ -1,0 +1,1 @@
+Mirrored from [wiki/docs](https://github.com/1vivy/gbl_root_canoe/tree/main/wiki/docs) · [Source revision ce1798464346](https://github.com/1vivy/gbl_root_canoe/commit/ce1798464346e86983effd3cda001df86ccd3580) · Edit the repository Markdown, then run `scripts/sync_github_wiki.py`.

@@ -1,91 +1,198 @@
 # 构建指南
 
-## 构建发布包
+## 两个仓库、一个发布版本
 
-在仓库根目录执行：
+Canoe 发布版本由两个仓库构建。本固件仓库包含 BDS、独立 EFI 工具、已挂载
+根目录命令和打包配方；独立的 `canoe-boot-manager` 仓库包含 Svelte 5 + Vite
+应用及其原生 Android worker。先构建应用仓库；它生成两份独立的 bundle：
+
+- `dist/hosted`，通过 HTTPS 提供在线版 Canoe Boot Manager；
+- `dist/ksu`，自包含 bundle，打包进 KernelSU 模块。
+
+不再有 Tauri 桌面 shell，也没有桌面可执行 sidecar；`7.0.0-b4-final` 标签保留了
+此前的实现。已挂载根目录命令和镜像生产者仍是应用工作流之外的共享库。
+
+### 构建应用仓库
+
+在 `/path/to/canoe-boot-manager` 中执行：
 
 ```bash
-make target_toolkit_linux
-make target_toolkit_windows
+bun install --frozen-lockfile
+bun run build
+cargo build --locked --manifest-path native/canoe-manager/Cargo.toml
+bun run check
+bun test
+```
+
+以上命令都是应用仓库 `package.json` 中实际存在的脚本；其中没有 `typecheck`。
+`check` 即 `svelte-check --fail-on-warnings`，警告同样会使它失败。构建需要带
+`wasm32-unknown-unknown` target 的 Rust 和 `wasm-bindgen-cli` 0.2.128；该可执行
+文件不在 `PATH` 中时需设置 `WASM_BINDGEN`。成功构建会生成 `dist/hosted` 和
+`dist/ksu`。在线输出必须保留 `dist/hosted/_headers` 中的 COOP/COEP 头，并非
+所有服务器都会自动应用它。KSU bundle 使用本地 CSS 和原生 worker，不含在线
+脚本、动态模块或 SharedArrayBuffer。
+
+### 为模块暂存 KSU bundle
+
+模块打包通过 `CANOE_KSU_DIST` 直接消费 `dist/ksu`，其默认值为兄弟
+`canoe-boot-manager` checkout：
+
+```bash
+CANOE_KSU_DIST=/absolute/path/to/canoe-boot-manager/dist/ksu make target_magisk_module
+```
+
+`scripts/stage_ksu.py` 会拒绝任何不是版本匹配 KSU 构建的输入：目录必须包含
+`index.html`，其 `manifest.json` 必须声明 `product=canoe-boot-manager`、当前的
+`CANOE_VERSION` 和 `runtime=ksu`，且目录树不得包含符号链接。在线 bundle 或
+早期版本的 WebUI 归档会被拒绝而不是被打包。
+
+`imports.toml` 将该输入记录为 `external` 行 `ksu-app`。`make version-check`
+将其报告为 `EXTERNAL`，既不哈希也不下载，因此暂存正确的 bundle 由操作员负责。
+
+## 构建前置条件
+
+已验证可工作的发布环境具备以下全部条件：
+
+- Docker，用于规范的 EDK2/BDS 构建；
+- Android NDK，并设置 `NDK_PATH`（或 `ANDROID_NDK_LATEST_HOME`），用于
+  Android 工具包和 KernelSU 模块；
+- 由 rustup 管理的 Rust 工具链，并包含
+  `aarch64-linux-android` 标准库。没有该 rustup target 的发行版 `cargo`
+  shim 会因 `can't find crate for std` 失败；
+- `mingw-w64`，包括 `x86_64-w64-mingw32-gcc`，仅用于可选的
+  `tools_vbmetafixer_windows` 目标；
+- Bun 以及 Rust 的 `wasm32-unknown-unknown` target，用于应用仓库。
+
+使用 rustup 工具链的 `rustup target list --installed` 检查 Rust target。
+当前 Rust crate 要求 Rust 1.85 或更新版本。Android 构建具体使用 NDK 的
+`aarch64-linux-android31-clang` linker。
+
+## 构建发布包
+
+先完成应用的 `dist/ksu`，再从固件仓库根目录使用以下根 Makefile 目标构建两个
+支持的发布包：
+
+```bash
 make target_toolkit_android
 make target_magisk_module
 ```
 
-Android 工具包和模块构建要求 `NDK_PATH` 指向 Android NDK。工具包归档位于各
-`targets/toolkit_*/build/` 目录，模块归档位于
-`targets/magisk_module/build/`。
+两者都要求 `NDK_PATH` 指向 Android NDK。归档分别位于
+`targets/toolkit_android/build/` 和 `targets/magisk_module/build/`。
 
-## 工具包工具
+`target_toolkit_linux` 与 `target_toolkit_windows` 仍然声明，但会拒绝执行：
+它们打印 `Desktop packages retired in b5; use the hosted CANOE BOOT MANAGER.`
+并以 2 退出。不要恢复它们。
 
-Linux 和 Android 工具包包含 `extractfv`、`patch_abl`、`mode2_profile` 和 `abl_tzmap`。Windows 工具包包含 `extractfv.exe`、`patch_abl.exe`、`mode2_profile.exe` 和 `abl_tzmap.exe`。`abl_tzmap` 从**未修补 ABL**在本地生成并验证 256 字节 `GTZM` `boot.efi.tzmap` TrustZone 接口映射。
+模块配方通过 `scripts/stage_ksu.py` 将 `CANOE_KSU_DIST` 暂存到模块 webroot，
+使打包的 UI 与应用的 KSU 构建保持字节一致，并拒绝产品、版本或运行时不匹配。
 
-Linux 工具包还额外附带来自 `tools/vbmetafixer` 的 `vbmetaport` 与 `vbmetabackup`，Windows 工具包附带其 `.exe` 版本；电脑端安装脚本用它们把官方 vbmeta 移植到第三方 Recovery 镜像上。`vbmetabackup -f <image>` 直接从本地固件镜像完成该提取，无需设备、无需 adb；不带 `-f` 时仍保持原有行为，即通过 adb 拉取设备上的实际链。
+## 导入项
 
-## 生成 ABL/profile/map 配对
+该树中有两种开发模式。核心项目按普通的编辑、测试和发布流程维护；其发布
+身份由 `version.mk` 中的 `CANOE_VERSION` 和 `CANOE_VERSION_CODE` 管理。其余
+内容都作为导入项到达：可能是 squash 导入的源码副本、由兄弟仓库生成的编译
+输出，或外部数据。根目录的 `imports.toml` 清单为每个导入项声明一次。
+`make version-check` 会检查清单，能够哈希的导入项统一由
+`make import-pin ID=<id>` 重新固定。
 
-解压对应平台的工具包，并放入同一套匹配的原厂镜像：
+清单每个输入只保留一行。`kind` 说明检查能够证明什么：
 
-```text
-images/abl.img
-images/vbmeta.img
+- **`artifact`** 是本仓库携带的编译文件。门禁会哈希声明的 `path`，并同时将
+  摘要和字节数与清单比较；不匹配时会报告预期值和实际值。这只能证明签入的
+  文件自固定后没有变化，不能证明生产者如何构建、生产者源码是否存在，或文件
+  是否安全。
+- **`fetch`** 是构建时下载到 gitignored cache 中、从不签入的构件。门禁检查
+  URL、摘要（已固定时）和生成的 make 变量是否完整且一致；它不会哈希本地文件。
+  `pinned = false` 表示供应链缺口尚未闭合，并不是已验证的输入。
+- **`subtree`** 是 squash 导入的源码。门禁移除声明的排除项后，将路径与记录的
+  `imported_at` 提交比较。这只能证明 vendored 副本自该导入提交以来是否在本地
+  改变；它不说明上游、squash 的质量或副本是否最新。`local_patches = false`
+  时漂移会失败；`local_patches = true` 时只报告漂移而不使门禁失败。
+- **`data`** 是带有自身完整性记录的外部数据。门禁哈希每个条目的 image，并将
+  结果与条目的摘要文件以及 metadata 中的 `sha256=` 和 `bytes=` 值比较。这只
+  证明内部内容一致，不能证明数据确实来自声称的设备，或一定能在设备上启动。
+- **`satellite`** 是有意不由 `CANOE_VERSION` 管理的树内项目。门禁检查每个声明
+  文件的 `version_key` 是否等于预期的逐文件版本；它不证明 satellite 文件彼此
+  兼容，也不证明源码没有变化。
+- **`external`** 是操作员从兄弟 checkout 提供的构建输入。门禁将其报告为
+  `EXTERNAL`，永远不失败，也不哈希它。这只记录依赖及其生产命令，不能证明所供
+  二进制存在或具有声称的来源。
+
+清单和生成的 `imports.mk` 是导入项身份的权威来源。不要把摘要值复制到构建
+文档中；改为使用清单和 `make version-check`。门禁成功只对上述具体检查提供
+证据，不能代替构建或测试受影响的软件包。
+
+## 单一来源的版本管理
+
+仓库根目录的 `version.mk` 是 Canoe 发布版本和模块版本号的唯一来源。导入项身份
+单独声明在 `imports.toml`，并在生成的 `imports.mk` 中输出供 make 使用；不要
+通过文档间接编辑任一文件。不要把版本或摘要值复制到文档中。
+
+运行 `make bump VERSION=<release-version> VERSION_CODE=<release-version-code>`
+重新生成派生版本文件。适用时，用 `make import-pin ID=<id>` 刷新变化的导入项，
+然后运行 `make version-check`。门禁会检查生成的元数据、每个声明的导入项、
+BDS 的 `canoe-bds` 和菜单字符串、构建 stamp 缓存，以及现有软件包归档中嵌入的
+BDS 字节。
+
+## 跨软件包字节一致的启动构件
+
+每个工具包和模块都必须为以下文件携带相同字节：
+
+- `BDS.efi`；
+- 独立 EFI 工具 `ArbTools.efi`、`BLTools.efi`、`RebootTools.efi`、
+  `SurfaceTools.efi` 和 `UsbTools.efi`。
+
+`make -C submodules/uefi tools` 还会构建三个任何软件包都不携带的工具：
+`LogTools.efi`、`MdTools.efi` 和 `CrashTools.efi`。它们由主机通过
+`fastboot boot <tool>.efi` 针对已运行存在漏洞 ABL 的设备启动，用于调查固件
+而不是操作固件：`MdTools` 在 RAM 中扫描并编辑高通 minidump 区域表，
+`CrashTools` 触发有意的故障以进入 900e memory-debug 模式。因此上面的打包
+清单比构建输出更窄，这是有意的；不要通过把它们加入某个 target 来“修复”。
+
+打包配方在每个 workspace 中各构建一次 EDK2 构件并复用，而不是每个包都
+重新链接。这项检查很重要，因为相同源码的 EDK2 重新链接可能产生不同字节；
+分别重建会使各包的启动菜单或独立工具不一致。字节一致能明确保证已发布的
+启动行为和构件来源一致。
+
+修改 UEFI 源码后，针对打包命令强制执行一次干净的 BDS 重建：
+
+```bash
+UEFI_REBUILD=1 make target_magisk_module
 ```
 
-Linux/Android 运行 `build.sh`，Windows 运行 `build.bat`。脚本会修补
-ABL，从匹配的根 vbmeta 镜像生成精确 120 字节的
-`efisp/boot.efi.gm2p` KeyMint profile，并从未修补 ABL 在本地生成
-256 字节的 `GTZM` `efisp/boot.efi.tzmap` TrustZone 映射。`.tzmap` 与启动镜像并列
-存放于 `/mnt/vendor/persist/efisp/boot.efi.tzmap`，不包含在工具包发布压缩包
-内。安装时必须同时复制 `efisp/boot.efi` 和精确 120 字节的 `.gm2p`
-sidecar；`.tzmap` 在运行时是可选的，因为 BDS 内置了回退映射。
+如果最终包是 Android 工具包，请使用对应的包目标。不要为每个包分别强制重建。
 
-构建脚本会向 `abl_tzmap` 传入 `--allow-incomplete`，因此即使 ABL 没有已记录的
-逆向分析证据，仍会得到带有标识符标志和协议命令表的有效 256 字节 sidecar。
-安装不会因缺少该证据而失败。
+## 命令组件
 
-## 电脑端安装脚本
+当前命令为 canoe-bootmgr（已挂载目录）、canoe-image（镜像准备）和 canoe-provision（容器）。
+canoe-manager 是 KernelSU 应用的 Android 原生 root worker。旧 canoe 与 Android build.sh 已移除。
+浏览器端 ext4 与 FAT 访问由在线应用通过受管 USB 上的 Rust 驱动完成，不再构建或发布
+libext2fs helper，也无需 Ext4Windows/WinFsp；`tools/canoe-ext4` 仅作参考保留。
+具体构建与打包边界参见[构建指南](https://github.com/1vivy/gbl_root_canoe/wiki/Build)和[命令指南](https://github.com/1vivy/gbl_root_canoe/wiki/Commands)。
 
-Linux 与 Windows 工具包都在 `build.sh` / `build.bat` 之外附带安装脚本 ——
-Linux 为 `.sh`，Windows 为 `.bat`，参数完全一致。详见各压缩包内的
-`README.canoe.md` 与《安装指南》：
+## `patch_abl` 修改内容
 
-| 脚本 | 作用 |
-|------|------|
-| `canoe_lib.sh` | Linux 脚本共用的 adb、槽位与分区辅助函数（用于 source，不直接运行） |
-| `canoe_prep_device` | 独立准备：从设备拉取 `abl` + `vbmeta` 并派生三件套 |
-| `canoe_prep` | 固件包准备：移植第三方 Recovery 的 vbmeta，并将准备好的镜像替换进固件包 |
-| `canoe_stage` | 电脑端驱动：校验、暂存到启动根目录、调用设备端事务 |
-| `canoe_device_install.sh` | 事务本体，在设备上执行 |
+`libavb_force_success` 是必需项；缺少它会导致修补失败。其他修改尽力完成，
+因为它们影响功能而非可启动性：
 
-`canoe_device_install.sh` 位于 `tools/canoe-device/`，由两个工具包各自的
-`canoe_device_script` make 目标复制进去，因此快照/提交/回滚逻辑只有一份实现，
-而不是每个宿主平台一份。所有设备端绝对路径都通过参数传入，这也正是它能直接在
-电脑上被测试的原因。
+- `flash`、`erase`、槽位切换和快照取消的锁定状态 fastboot 门控；
+- Oplus 橙色状态警告；
+- 强制启用 fastboot 行为。
 
-所有脚本都不触碰 `abl` 分区：让该分区带上 GBL 漏洞是独立的
-`fastboot flash abl` 步骤。
+出现 `Warning: Failed to patch ABL GBL` 表示输入 ABL 不带该漏洞，此时必须用
+兼容的漏洞镜像降级 `abl` 分区。
 
-固定测试：
+## 设备系列构件来源
 
-- `targets/toolkit_linux/tests/test_canoe_device_install.sh` 直接在普通目录与
-  一个代替块设备的普通文件上驱动事务，并通过遮蔽 `mv`、`dd`、`cmp` 注入提交、
-  写入与校验失败。
-- `targets/toolkit_linux/tests/test_canoe_scripts.sh` 借助 `tests/stub_adb.py`
-  驱动两条准备路径与 staging 驱动。
-
-两者都已注册进 `make test`。
-
-## `patch_abl` 修改了什么
-
-`libavb_force_success` 是强制项——缺少它则整个修补失败。其余都是尽力而为、仅告警，因为失败只损失功能而不影响可启动性：
-
-- **锁定状态 fastboot 门控。** ABL 收到的是锁定视图，因此其 fastboot 命令分发会拒绝 `flash`、`erase`、槽位切换和快照取消。每条拒绝消息都锚定到守护它的门控，该门控会被改为无条件跳转或直接移除。全有或全无：若镜像中存在的任一门控无法解析，则不写入任何内容——一个接受 `flash` 却仍拒绝 `erase` 的 ABL 比两者都拒绝更糟。`patch_log.txt` 会列出每个被改写的偏移。
-- **Oplus 橙色状态警告**与**强制启用 fastboot**——外观与易用性，Oplus 专有。
-
-出现 `Warning: Failed to patch ABL GBL` 表示该 ABL 不含该漏洞，必须将 `abl` 分区降级。
-
-## 开发者注意事项
-
-编辑 UEFI 源码后，请使用 `UEFI_REBUILD=1 make target_<name>` 重建 BDS，
-或者先运行 `make clean`。
-
-本项目不再提供单独的通用构建。
+设备系列 Linux 构件在本仓库之外维护，来源为
+[FantomTchi7/kaanapali-mainline-linux](https://github.com/FantomTchi7/kaanapali-mainline-linux)
+的 `OnePlus-15-WIP` 分支，提交
+`2d1ab8738563b8771e18b5939f00bb3361dd873a2`（2026-04-22）。板级 DTS 是
+`arch/arm64/boot/dts/qcom/kaanapali-oneplus-infiniti.dts`，使用
+`make ARCH=arm64 ... arch/arm64/boot/dts/qcom/kaanapali-oneplus-infiniti.dtb`
+构建；它声明 `compatible = "oneplus,infiniti"` 与 `dr_mode = "peripheral"`，
+没有 `stdout-path`，且禁用 `uart7`/`uart18`。arm64 defconfig 具体启用
+`EFI=y`/`EFI_STUB=y`，使用未压缩 `Image`。`persist` 下 H3 BLS 路径为
+`\\vmlinuz-canoe`、`\\initramfs-canoe` 和
+`\\dtbs\\kaanapali-oneplus-infiniti.dtb`。

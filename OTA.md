@@ -1,145 +1,26 @@
-# 系统更新安全警告 / System Update Security Warning
+# OTA preparation
 
-# Xiaomi & OnePlus System Update Security Warning
+After Android's updater finishes writing the inactive slot, remain in the
+current system and open Canoe's **Install to inactive slot / OTA** action in
+KernelSU **before rebooting**. This is an explicit operation, not an OTA watcher.
 
-## Universal SCM safeguards (all modes)
+The flow defaults to the installed device mode and collapses its controls.
+For custom boot images, the candidate defaults to active-slot boot material;
+verification/donor material comes from the inactive target slot. Custom recovery
+remains an explicit choice. Expand the image controls to choose files when
+necessary, then prepare/check and review the exact resulting writes.
 
-All modes (0/1/2) best-effort suppress the TrustZone fuse and anti-rollback SCM requests during launch and OTA refresh. This prevents **further advancement only**: it cannot un-blow an already-blown fuse or lower an already-raised rollback floor. If the SCM protocol is absent, launch continues and the `hooks-armed ... scm=0` marker records that the safeguard was unavailable.
+Only this Android OTA flow offers cross-slot sourcing. The hosted app's A/B/Both
+selection is for manual reconciliation; each slot is prepared independently from
+its own images or selected files. Slot selection itself creates no format-data
+requirement.
 
-## Xiaomi
+Reboot after the operation completes and its readback is verified. If a step
+fails, retain the saved operation and inspect Retry or Revert. Do not assume
+that a stock or unserviced slot is bootable merely because an OTA wrote it.
 
-Currently, Xiaomi fixed the GBL vulnerability in version **300**, but as of version **306**, XBL retains the ability to boot an old version of abl to indirectly load EFISP.
-
-**OTA method：**
-Nothing is flashed automatically. After an OTA package is installed — and before rebooting — open the module WebUI (or use the manual toolkit flow) to explicitly refresh the patched ABL/profile/map set and `BDS.efi`. Regenerate `boot.efi.gm2p` from the matching stock vbmeta and the optional `boot.efi.tzmap` from the unpatched ABL. Continued booting depends on the new build's abl anti-rollback version remaining unchanged.
-
-**⚠️ Critical risk：**
-If the abl avb version changes, this method will cause a **hard brick**.
-
-**Recommendation：**
-- Use **Hail** to freeze system updates
-- **Do NOT update unless necessary / on a primary device**
-- **Do NOT update unless necessary / on a primary device**
-- **Do NOT update unless necessary / on a primary device**
-- **Do NOT update unless necessary / on a primary device**
-- If you must update, ensure you check abl's anti-rollback version, or wait for others to have tested it
-
-**Version info：**
-- Fixed abl version (loading efisp)：OS3.0.300
-- Highest version successfully updated using the module in testing：3.0.306
-
-
-## OnePlus
-
-Newer builds fix the loader path, so an older vulnerable ABL stays on the `abl` partition; given the previous "fuse" incident, it is still recommended to use Hail to freeze system updates.
-
-**⚠️ Warnings：**
-- **Do NOT update unless necessary / on a primary device**
-- **Do NOT update unless necessary / on a primary device**
-- **Do NOT update unless necessary / on a primary device**
-- **Do NOT update unless necessary / on a primary device**
-- If you must update, ensure you check abl's anti-rollback version, wait for others to have tested it, or confirm that the new version still has the GBL vulnerability
-- You can also use the module for OTA
-
-**Version info：**
-- Vulnerable through `16.0.5.7xx` and below; newer builds are fixed, so keep a vulnerable ABL for the `abl` partition and let the patched loader track your firmware.
-
-
-## Regarding future fuse of abl anti-rollback versions
-
-If abl anti-rollback versions are really being fused in the future, it is recommended to abandon updates entirely, or only update **HLOS**.
-
-### How to extract HLOS
-
-1. Extract `payload.bin` to the `images` directory
-2. Use the following script to check if files in the `images` directory contain the `AVB0` header. If yes, it is considered an HLOS image； otherwise non-HLOS.
-
-```python
-#!/usr/bin/env python3
-img_dir = "./images"
-import os
-for img in os.listdir(img_dir):
-    with open(os.path.join(img_dir, img), "rb") as f:
-        if b"AVB0" in f.read():
-            print(f"{img} is an hlos image")
-```
-
-3. Flash these partitions using fastboot
-
-
-## About the module
-
-The module installer and WebUI support both Chinese and English.
-
----
-
-# 小米与一加系统更新安全警告
-
-## 通用 SCM 保护（所有模式）
-
-Mode 0/1/2 在启动和 OTA 刷新期间都会尽力抑制 TrustZone 熔断和 anti-rollback SCM 请求，但这只能阻止**进一步推进**：无法让已经熔断的 fuse 复原，也无法降低已经升高的 rollback floor。如果 SCM 协议不存在，启动仍会继续，并通过 `hooks-armed ... scm=0` 标记记录保护不可用。
-
-## 小米
-
-目前小米在 **300** 修复了 GBL 漏洞，但是截止 **306**，XBL 都有启动旧版 abl 来间接加载 EFISP 的能力。
-
-**OTA 方式：**
-模块不会自动刷写任何内容。OTA 包安装完成后、重启之前，需打开模块 WebUI（或使用手动工具包流程）显式刷新修补后的 ABL/profile/map 文件对与 `BDS.efi`。从匹配的原厂 vbmeta 重新生成 `boot.efi.gm2p`，并从未修补 ABL 重新生成可选的 `boot.efi.tzmap`。能否继续正常启动取决于新版本的 abl anti-rollback 版本是否保持不变。
-
-**⚠️ 严重风险：**
-一旦 abl avb 版本变化，该方法会**黑砖**。
-
-**建议：**
-- 使用**雹**冻结系统更新
-- **非必要 / 主力机器不要更新**
-- **非必要 / 主力机器不要更新**
-- **非必要 / 主力机器不要更新**
-- **非必要 / 主力机器不要更新**
-- 如果一定更新，请确保检查 abl 的 anti-rollback 版本，或等待前人测试过
-
-**版本信息：**
-- 修复加载 efisp 的 abl 版本：OS3.0.300
-- 当前测试最高使用模块成功更新版本：3.0.306
-
-
-## 一加
-
-目前暂未修复漏洞，但是鉴于之前熔断事件，依旧建议使用雹冻结系统更新。
-
-**⚠️ 警告：**
-- **非必要 / 主力机器不要更新**
-- **非必要 / 主力机器不要更新**
-- **非必要 / 主力机器不要更新**
-- **非必要 / 主力机器不要更新**
-- 如果一定更新，请确保检查 abl 的 anti-rollback 版本，或等待前人测试过，或确认新版本 GBL 漏洞未修复
-- 也可使用模块 OTA
-
-**版本信息：**
-- `16.0.5.7xx` 及更低版本带漏洞；更新的版本已修复，因此 `abl` 分区要保留一个带漏洞的 ABL，让修补后的 loader 跟随你的固件。
-
-
-## 关于未来熔断 anti-rollback 版本
-
-如果后续真的开始熔断 ABL anti-rollback 版本，建议直接放弃更新，或者只更新 **HLOS**。
-
-### 提取 HLOS 方法
-
-1. 解压 `payload.bin` 到 `images` 目录
-2. 使用以下脚本检查 `images` 目录下的文件是否包含 AVB0 头，如果包含则认为是 HLOS，否则认为是非 HLOS
-
-```python
-#!/usr/bin/env python3
-img_dir = "./images"
-import os
-for img in os.listdir(img_dir):
-    with open(os.path.join(img_dir, img), "rb") as f:
-        if b"AVB0" in f.read():
-            print(f"{img} is an hlos image")
-```
-
-3. 使用 fastboot 刷写这些分区
-
-
-## 关于模块
-
-模块安装脚本与 WebUI 均支持中文和英文。
+A regular OTA can change vbmeta bytes while retaining its signing key. The
+[data assessment](https://github.com/1vivy/gbl_root_canoe/wiki/Format-Data) compares effective identity and compatible
+versions, including the installed Mode 2 profile. AVB/graft errors are separate
+from storage-decryption compatibility; formatting does not repair an invalid
+boot image.
