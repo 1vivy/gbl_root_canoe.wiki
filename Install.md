@@ -89,12 +89,84 @@ For an installed system, use [OTA preparation](https://github.com/1vivy/gbl_root
 boot-image shortcut, or [Uninstall Canoe](https://github.com/1vivy/gbl_root_canoe/wiki/Uninstall). Installing or updating only the
 manager does not require a data format.
 
+## Rooted Android one-shot install
+
+The firmware draft's
+`canoe-one-shot-<CANOE_VERSION>-android-arm64.zip` includes
+`install-canoe.sh` for the narrow case where the phone has a root shell and an
+ext4 persist directory is already mounted. The archive is built from the same
+firmware output as the draft's raw EFI assets and is covered by its manifest
+and checksums. It does not unlock the bootloader or install an ABL. This route
+uses the active slot's stock ABL and vbmeta as read-only derivation sources; it
+does not choose a catalogue image or assess userdata compatibility.
+
+Run the wrapper first without `--apply`, supplying an explicit `--mode 0|1|2`,
+the mounted persist directory, and an unused `--work-dir` such as
+`/data/local/tmp/canoe-work`. There is no default or silently inherited device
+mode. The work directory contains temporary prepared-loader staging and
+readback diagnostics; it is not a rollback backup. Only repeat the command
+with `--apply` after reviewing the active slot, boot root, single raw partition
+target, image, and work directory in the plan.
+
+Before `--apply`, SELinux must be **Permissive** (or already Disabled).
+Root alone does not permit the kernel loop worker to read and write
+`persist/efisp.fat` under Enforcing; this archive does not include or activate
+the KernelSU module's policy. Check `getenforce`; if it reports `Enforcing`,
+run `setenforce 0` from the root shell and verify `getenforce` reports
+`Permissive`. This is an operator prerequisite: the installer neither checks
+nor changes SELinux. Permissive weakens SELinux protection for the **whole device**,
+not just the FAT file. Restore Enforcing with `setenforce 1` after the run
+(or reboot); Android-side loop-backed management will then need an active
+policy grant, while firmware boot does not depend on Android SELinux.
+
+An independent off-device persist backup and a separate recovery path are
+recommended before `--apply` in case the raw `efisp` write fails. The one-shot
+installer neither saves the previous raw `efisp` nor provides a built-in
+rollback copy or restore command.
+
+The confirmed run prepares the loader and matching sidecars from the read-only
+active-slot ABL and vbmeta, creates and mounts `persist/efisp.fat`, installs the
+prepared active-slot loader, EFI tools and explicit default entry there, and
+unmounts the FAT container before writing BDS only to raw `efisp`. It verifies
+BDS by readback into the work directory and never writes any ABL partition.
+The `canoe-provision` creation primitive refuses an existing
+`persist/efisp.fat` rather than overwriting it.
+
+This leaves a stock active-slot ABL unchanged. Preparation alone is not
+bootability: stock ABL has no `efisp` redirect and cannot launch Canoe. The user
+or another separately authorized tool must independently obtain and install a
+compatible signed vulnerable ABL before expecting Canoe to boot. Never flash
+the prepared `boot_<slot>.efi` as ABL; it is modified and unsigned, and XBL
+would reject it before it runs.
+
+See [Command-line tools](https://github.com/1vivy/gbl_root_canoe/wiki/Commands#rooted-android-one-shot-install) for the
+invocation, plan output, and ordering details.
+
+### Unlocking after a one-shot install
+
+The one-shot installer leaves the bootloader lock state as it is. To unlock,
+whichever mode you installed:
+
+1. Boot into the Canoe menu and open **Advanced → Android EFI tools → BLTools**.
+   The title shows the current state, for example `Unlock:off Crit:off`, and
+   each item offers the opposite action.
+2. Choose **Unlock Critical**, which also sets unlock, and confirm with a fresh
+   Power press. Volume keys cancel. The title should read `Unlock:on Crit:on`.
+3. Reboot and **format data**. The lock state feeds the TEE's view of the
+   device; when it no longer matches, the TEE refuses the data key and existing
+   encrypted data cannot be read.
+
+BLTools changes only the unlock flags in `DeviceInfo`. It wipes nothing itself
+and does not touch vendor unlock tokens such as OnePlus Deep Test.
+
 ## Image and data compatibility
 
-A source ABL used to derive a loader is separate from the vulnerable ABL flashed
-to the partition. Each `.efi` has matching `.gm2p` and `.tzmap` sidecars. Do not
-mix generations. A parsed signing key does not establish OEM provenance or
-firmware suitability.
+A stock ABL used as a read-only derivation source is separate from the
+compatible signed vulnerable ABL that the user or another separately authorized
+tool installs to complete the boot chain. The prepared `boot_<slot>.efi` is not
+an ABL partition payload. Each `.efi` has matching `.gm2p` and `.tzmap`
+sidecars; do not mix generations. A parsed signing key does not establish OEM
+provenance or firmware suitability.
 
 See the [format-data matrix](https://github.com/1vivy/gbl_root_canoe/wiki/Format-Data). Missing boot evidence is
 **Unknown**, not proof that formatting is required. AVB failures need correct
